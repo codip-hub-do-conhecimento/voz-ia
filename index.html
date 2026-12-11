@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NOVA · Entrevista por voz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#03050d; --panel:rgba(14,20,40,.55); --ink:#e9f1ff; --dim:#7886ab; --faint:#445077;
+  --cyan:#5ee7ff; --mint:#5effc8; --vio:#8b5cff; --pink:#ff5ecb; --warn:#ffb86b; --err:#ff6b8b;
+  --line:rgba(130,165,255,.16); --accent:94,231,255;
+  --sans:'Space Grotesk',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--sans);color:var(--ink);background:var(--bg);overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+/* fundo */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(900px 600px at 28% 42%,rgba(var(--accent),.10),transparent 60%),
+    radial-gradient(700px 500px at 85% 10%,rgba(139,92,255,.12),transparent 60%),
+    radial-gradient(600px 500px at 10% 100%,rgba(255,94,203,.07),transparent 60%);
+  transition:background 1.2s}
+.grid{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:56px 56px;
+  -webkit-mask-image:radial-gradient(ellipse at 35% 50%,#000 10%,transparent 70%);
+          mask-image:radial-gradient(ellipse at 35% 50%,#000 10%,transparent 70%)}
+.scan{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;
+  background:repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 3px)}
+
+.app{position:relative;z-index:2;height:100%;display:grid;grid-template-rows:auto 1fr;
+  padding:max(18px,env(safe-area-inset-top)) clamp(16px,3vw,40px) max(18px,env(safe-area-inset-bottom))}
+
+/* topo */
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:14px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+  background:linear-gradient(135deg,rgba(var(--accent),.9),var(--vio));box-shadow:0 0 24px rgba(var(--accent),.45)}
+.logo i{width:10px;height:10px;border-radius:50%;background:#03050d}
+.brand b{font-weight:600;letter-spacing:.22em;font-size:14px}
+.brand small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.14em;margin-top:2px}
+.meta{display:flex;align-items:center;gap:18px;font-family:var(--mono);font-size:11.5px;color:var(--dim);letter-spacing:.1em}
+.chip{display:flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);backdrop-filter:blur(10px)}
+.led{width:7px;height:7px;border-radius:50%;background:var(--faint);transition:.3s}
+.live .led{background:var(--err);box-shadow:0 0 10px var(--err);animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.35}}
+.iconbtn{all:unset;cursor:pointer;position:relative;width:34px;height:34px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--dim);transition:.2s}
+.iconbtn:hover{color:var(--ink);border-color:rgba(var(--accent),.5)}
+.iconbtn[aria-pressed="true"]{color:rgb(var(--accent));border-color:rgba(var(--accent),.45)}
+.iconbtn.sm{width:26px;height:26px;border-radius:8px;font-size:15px;line-height:1}
+.badge{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--pink);color:#03050d;font:600 10px var(--mono);display:grid;place-items:center;box-shadow:0 0 12px rgba(255,94,203,.6)}
+.iconbtn:focus-visible,.btn:focus-visible,.mic:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+
+/* corpo */
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,.8fr);gap:clamp(14px,2vw,28px);min-height:0}
+.stage{position:relative;min-height:0;border:1px solid var(--line);border-radius:26px;background:var(--panel);backdrop-filter:blur(14px);
+  display:grid;grid-template-rows:1fr auto auto;overflow:hidden}
+.stage::before,.stage::after{content:"";position:absolute;width:26px;height:26px;border:2px solid rgba(var(--accent),.7);transition:border-color 1s;pointer-events:none}
+.stage::before{top:14px;left:14px;border-right:0;border-bottom:0;border-top-left-radius:8px}
+.stage::after{bottom:14px;right:14px;border-left:0;border-top:0;border-bottom-right-radius:8px}
+.tag{position:absolute;top:18px;font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:var(--dim)}
+.tag.l{left:56px}.tag.r{right:20px;text-align:right}
+.orbwrap{position:relative;min-height:0}
+#orb{position:absolute;inset:0;width:100%;height:100%}
+.state{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-family:var(--mono);font-size:11.5px;letter-spacing:.28em;color:rgb(var(--accent));text-transform:uppercase;transition:color 1s;white-space:nowrap}
+
+/* lower third */
+.third{margin:0 clamp(14px,2vw,26px);padding:14px 18px;border-left:3px solid rgb(var(--accent));background:linear-gradient(90deg,rgba(var(--accent),.10),transparent);border-radius:4px 14px 14px 4px;min-height:92px;transition:border-color 1s}
+.third .who{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:rgb(var(--accent));display:flex;align-items:center;gap:10px;transition:color 1s}
+.bars{display:inline-flex;gap:2px;align-items:center;height:12px}
+.bars i{width:2px;height:12px;border-radius:2px;background:currentColor;transform:scaleY(.15);transform-origin:center;transition:transform .08s}
+#caption{margin-top:7px;font-size:clamp(16px,1.7vw,21px);line-height:1.4;font-weight:400;max-height:3.0em;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#caption.ghost{color:var(--faint)}
+
+/* controles */
+.controls{display:flex;align-items:center;justify-content:center;gap:22px;padding:18px 0 22px}
+.mic{all:unset;cursor:pointer;position:relative;width:74px;height:74px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,rgba(var(--accent),.95),rgba(139,92,255,.9));color:#03050d;
+  box-shadow:0 0 0 1px rgba(255,255,255,.12) inset,0 0 36px rgba(var(--accent),.45);transition:transform .15s,box-shadow .4s}
+.mic:hover{transform:scale(1.05)}
+.mic:active{transform:scale(.97)}
+.mic::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px solid rgba(var(--accent),.4);animation:ring 2.4s infinite}
+.mic.muted{background:radial-gradient(circle at 35% 30%,#394468,#1a2140);color:var(--dim);box-shadow:none}
+.mic.muted::after{display:none}
+@keyframes ring{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+.mic svg{width:28px;height:28px}
+.btn{all:unset;cursor:pointer;font-family:var(--mono);font-size:11.5px;letter-spacing:.16em;padding:12px 18px;border-radius:999px;border:1px solid var(--line);background:rgba(10,15,32,.6);color:var(--ink);transition:.2s;text-transform:uppercase}
+.btn:hover{border-color:rgba(var(--accent),.6);box-shadow:0 0 18px rgba(var(--accent),.18)}
+.btn.primary{background:linear-gradient(135deg,rgba(var(--accent),.95),var(--vio));color:#03050d;border:0;font-weight:500;padding:14px 26px}
+.btn.danger:hover{border-color:var(--err);box-shadow:0 0 18px rgba(255,107,139,.2);color:var(--err)}
+.hidden{display:none!important}
+
+/* transcrição */
+.side{display:flex;flex-direction:column;min-height:0;border:1px solid var(--line);border-radius:26px;background:var(--panel);backdrop-filter:blur(14px);overflow:hidden}
+.side h2{font-family:var(--mono);font-weight:500;font-size:11px;letter-spacing:.2em;color:var(--dim);padding:18px 22px 14px;display:flex;justify-content:space-between;border-bottom:1px solid var(--line)}
+#log{flex:1;overflow:auto;padding:18px 22px;display:flex;flex-direction:column;gap:16px;scroll-behavior:smooth}
+#log::-webkit-scrollbar{width:6px}#log::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}
+.msg{max-width:92%;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.msg .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--dim);margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.msg .txt{padding:11px 15px;border-radius:16px;line-height:1.5;font-size:15px;border:1px solid var(--line)}
+.msg.user{align-self:flex-end}.msg.user .lbl{justify-content:flex-end}
+.msg.user .txt{background:rgba(139,92,255,.14);border-color:rgba(139,92,255,.35);border-bottom-right-radius:4px}
+.msg.ai .txt{background:rgba(94,231,255,.07);border-color:rgba(94,231,255,.25);border-bottom-left-radius:4px}
+.msg.sys{align-self:center;max-width:100%}
+.msg.sys .txt{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;color:var(--warn);border-style:dashed;border-color:rgba(255,184,107,.35);background:rgba(255,184,107,.05);border-radius:10px;padding:8px 12px}
+.msg.sys.err .txt{color:var(--err);border-color:rgba(255,107,139,.4);background:rgba(255,107,139,.06)}
+.msg.sys.ok .txt{color:var(--mint);border-color:rgba(94,255,200,.35);background:rgba(94,255,200,.05)}
+.empty{margin:auto;text-align:center;color:var(--faint);font-size:14px;line-height:1.7;max-width:260px}
+.empty b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--dim);margin-bottom:8px;font-weight:500}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:rgba(2,4,10,.7);backdrop-filter:blur(8px);padding:20px}
+.card{width:min(520px,100%);max-height:92vh;overflow:auto;border:1px solid var(--line);border-radius:22px;background:#0a1124;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.card h3{font-weight:500;font-size:19px;margin-bottom:4px}
+.card p.sub{color:var(--dim);font-size:13.5px;line-height:1.55;margin-bottom:18px}
+.f{margin-bottom:14px}
+.f label{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--dim);margin-bottom:6px;text-transform:uppercase}
+.f input,.f select{width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--ink);font:inherit;font-size:14px}
+.f input:focus,.f select:focus{outline:2px solid rgba(var(--accent),.6);outline-offset:1px}
+.f small{display:block;margin-top:5px;color:var(--faint);font-size:12px;line-height:1.5}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.actions{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:20px;flex-wrap:wrap}
+
+/* transcrição recolhida: o palco ocupa toda a largura */
+main.no-log{grid-template-columns:minmax(0,1fr)}
+main.no-log .side{display:none}
+main.no-log .stage{width:min(100%,1100px);justify-self:center}
+
+@media (max-width:900px){
+  body{overflow:auto}.app{height:auto;min-height:100%}
+  main{grid-template-columns:1fr}
+  .stage{height:min(78vh,640px)}
+  .side{height:50vh}
+  .meta .hide-s{display:none}
+  .tag.r{display:none}
+  .tag.l{left:52px;right:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand small{display:none}
+}
+.chip{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg" id="bg"></div><div class="grid"></div><div class="scan"></div>
+
+<div class="app" id="app">
+  <header>
+    <div class="brand">
+      <div class="logo"><i></i></div>
+      <div><b>NOVA</b><small>ENTREVISTA POR VOZ · GEMINI LIVE</small></div>
+    </div>
+    <div class="meta">
+      <div class="chip" id="liveChip"><span class="led"></span><span id="chipTxt">OFFLINE</span></div>
+      <div class="chip hide-s"><span>SESSÃO</span><span id="clock">00:00</span></div>
+      <button class="iconbtn" id="toggleLog" aria-label="Mostrar ou ocultar a transcrição" aria-pressed="true" title="Transcrição">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h10M7 14h6"/></svg>
+        <span class="badge hidden" id="badge">0</span>
+      </button>
+      <button class="iconbtn" id="openCfg" aria-label="Configurações" title="Configurações">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage" aria-label="Palco da entrevista">
+      <span class="tag l">CANAL 01 · ÁUDIO BIDIRECIONAL</span>
+      <span class="tag r" id="modelTag">—</span>
+      <div class="orbwrap"><canvas id="orb"></canvas><div class="state" id="stateTxt">EM ESPERA</div></div>
+
+      <div class="third" aria-live="polite">
+        <div class="who"><span id="whoTxt">NOVA</span><span class="bars" id="bars"></span></div>
+        <div id="caption" class="ghost">Pressione “Iniciar entrevista” e converse naturalmente. Você pode me interromper a qualquer momento.</div>
+      </div>
+
+      <div class="controls">
+        <button class="btn primary" id="start">Iniciar entrevista</button>
+        <button class="mic hidden" id="mic" aria-label="Silenciar microfone" title="Silenciar / ativar microfone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/><path id="slash" class="hidden" d="M3 3l18 18"/></svg>
+        </button>
+        <button class="btn danger hidden" id="end">Encerrar</button>
+      </div>
+    </section>
+
+    <aside class="side" aria-label="Transcrição">
+      <h2><span>TRANSCRIÇÃO AO VIVO</span>
+        <span style="display:flex;gap:12px;align-items:center"><span id="count">0 TURNOS</span>
+          <button class="iconbtn sm" id="hideLog" aria-label="Ocultar transcrição" title="Ocultar transcrição">✕</button></span></h2>
+      <div id="log"><div class="empty" id="empty"><b>AGUARDANDO SINAL</b>A conversa aparece aqui em tempo real, junto com as consultas que a IA fizer ao seu sistema.</div></div>
+    </aside>
+  </main>
+</div>
+
+<!-- configurações -->
+<div class="modal hidden" id="cfg" role="dialog" aria-modal="true" aria-labelledby="cfgT">
+  <div class="card">
+    <h3 id="cfgT">Conexão</h3>
+    <p class="sub">A chave da Gemini fica no Apps Script. O navegador recebe apenas um token temporário de uso único.</p>
+
+    <div class="f"><label for="cMode">Modo de conexão</label>
+      <select id="cMode"><option value="token">Token efêmero via Apps Script (recomendado)</option><option value="key">Chave direta (somente para teste local)</option></select></div>
+    <div id="gTok">
+      <div class="f"><label for="cUrl">URL do Web App (Apps Script)</label><input id="cUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div>
+      <div class="f"><label for="cSecret">Segredo (API_SECRET)</label><input id="cSecret" type="password" autocomplete="off"></div>
+    </div>
+    <div id="gKey" class="hidden">
+      <div class="f"><label for="cKey">Chave da API Gemini</label><input id="cKey" type="password" autocomplete="off">
+        <small>Fica só neste navegador. Nunca publique uma página com a chave dentro.</small></div>
+    </div>
+    <div class="row">
+      <div class="f"><label for="cModel">Modelo</label><input id="cModel" autocomplete="off"></div>
+      <div class="f"><label for="cVoice">Voz</label>
+        <select id="cVoice"><option>Puck</option><option>Charon</option><option>Kore</option><option>Fenrir</option><option>Aoede</option><option>Zephyr</option><option>Leda</option><option>Orus</option></select></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="demo" type="button">Ver demonstração</button>
+      <div style="display:flex;gap:10px"><button class="btn" id="cClose" type="button">Fechar</button><button class="btn primary" id="cSave" type="button">Salvar</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ============================================================
+   CONFIGURAÇÃO — ajuste aqui ou pelo ícone de engrenagem
+   ============================================================ */
+const DEFAULTS = {
+  mode: 'token',                       // 'token' (produção) | 'key' (teste)
+  gasUrl: '',                          // URL do Web App do Apps Script
+  secret: '',                          // mesmo valor de API_SECRET no Apps Script
+  apiKey: '',                          // só no modo 'key'
+  model: 'gemini-4-live',              // confira o nome vigente na documentação da Live API
+  voice: 'Puck',
+  language: 'pt-BR'
+};
+
+const SYSTEM_PROMPT = `Você é NOVA, uma assistente de voz conversando em português do Brasil, como numa entrevista ao vivo.
+Fale de forma natural, calorosa e objetiva: respostas curtas, de uma a três frases, sem listas, markdown ou símbolos.
+Quando precisar de dados do sistema do usuário, use as ferramentas disponíveis antes de responder e nunca invente valores.
+Antes de executar qualquer ação que crie ou altere dados, confirme em voz alta o que vai fazer e só execute após o "sim" do usuário.
+Se o usuário interromper, pare e escute.`;
+
+/* Declarações das ferramentas — devem existir também no Code.gs */
+const TOOL_DECLARATIONS = [{
+  functionDeclarations: [
+    { name: 'consultar_registros',
+      description: 'Busca registros em uma aba do sistema (ex.: Pedidos, Clientes). Retorna até 5 linhas que contenham o texto buscado.',
+      parameters: { type: 'OBJECT', properties: {
+        aba:   { type: 'STRING', description: 'Nome da aba, por exemplo Pedidos' },
+        busca: { type: 'STRING', description: 'Texto a procurar, como número do pedido ou nome do cliente' }
+      }, required: ['aba', 'busca'] } },
+    { name: 'criar_tarefa',
+      description: 'Cria uma tarefa no sistema. Só chame após o usuário confirmar por voz.',
+      parameters: { type: 'OBJECT', properties: {
+        titulo:      { type: 'STRING', description: 'Título curto da tarefa' },
+        prazo:       { type: 'STRING', description: 'Prazo em linguagem natural ou data AAAA-MM-DD' },
+        responsavel: { type: 'STRING', description: 'Nome do responsável, se informado' }
+      }, required: ['titulo'] } }
+  ]
+}];
+
+/* ============================================================
+   utilidades
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const store = {
+  get(){ try{ return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('nova_cfg')||'{}')); }catch(_){ return {...DEFAULTS}; } },
+  set(v){ try{ localStorage.setItem('nova_cfg', JSON.stringify(v)); }catch(_){} }
+};
+let cfg = store.get();
+
+const WS_BASE = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.';
+const b64ToBytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+const bytesToB64 = buf => { let s=''; const u=new Uint8Array(buf); for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); };
+
+/* ============================================================
+   estado e interface
+   ============================================================ */
+const STATES = {
+  off:        { t:'EM ESPERA',          rgb:[94,231,255]  },
+  connecting: { t:'ESTABELECENDO LINK', rgb:[139,92,255]  },
+  listening:  { t:'ESCUTANDO',          rgb:[94,255,200]  },
+  thinking:   { t:'PROCESSANDO',        rgb:[139,92,255]  },
+  speaking:   { t:'RESPONDENDO',        rgb:[255,94,203]  },
+  muted:      { t:'MICROFONE SILENCIADO', rgb:[120,134,171] }
+};
+let state = 'off', colorNow = [...STATES.off.rgb], muted = false, live = false;
+
+function setState(s){
+  state = s; const st = STATES[s] || STATES.off;
+  $('stateTxt').textContent = st.t;
+  $('whoTxt').textContent = s==='speaking' ? 'NOVA' : s==='listening' ? 'VOCÊ' : s==='thinking' ? 'NOVA · PROCESSANDO' : 'NOVA';
+}
+function applyAccent(rgb){
+  const v = rgb.map(Math.round).join(',');
+  document.documentElement.style.setProperty('--accent', v);
+}
+
+const bars = $('bars'); for(let i=0;i<14;i++) bars.appendChild(document.createElement('i'));
+const barEls = [...bars.children];
+function setBars(l, t){
+  barEls.forEach((b,i)=>{ const w = .35+.65*Math.abs(Math.sin(t*.006+i*1.7)); b.style.transform = `scaleY(${Math.max(.15, Math.min(1, l*w*3.2))})`; });
+}
+
+function setCaption(text, ghost){
+  const c = $('caption'); c.textContent = text; c.classList.toggle('ghost', !!ghost);
+}
+
+/* transcrição */
+let curUser = null, curAI = null, turns = 0;
+function addMsg(kind, text, cls){
+  $('empty')?.remove();
+  const d = document.createElement('div'); d.className = 'msg '+kind+(cls?' '+cls:'');
+  if(kind==='sys'){ d.innerHTML = '<div class="txt"></div>'; }
+  else { d.innerHTML = `<div class="lbl">${kind==='user'?'VOCÊ':'NOVA'}</div><div class="txt"></div>`; }
+  d.querySelector('.txt').textContent = text || '';
+  const log = $('log'); log.appendChild(d); log.scrollTop = log.scrollHeight;
+  if(kind!=='sys'){
+    turns++; $('count').textContent = turns+(turns===1?' TURNO':' TURNOS');
+    if(!logOpen){ unread++; updateBadge(); }
+  }
+  return d.querySelector('.txt');
+}
+
+/* painel de transcrição recolhível (a escolha fica salva no navegador) */
+let logOpen = true, unread = 0;
+try{ logOpen = localStorage.getItem('nova_log') !== '0'; }catch(_){}
+function updateBadge(){
+  const b = $('badge'); b.textContent = unread > 99 ? '99+' : unread;
+  b.classList.toggle('hidden', logOpen || !unread);
+}
+function setLogOpen(open){
+  logOpen = open; if(open) unread = 0;
+  document.querySelector('main').classList.toggle('no-log', !open);
+  const t = $('toggleLog'); t.setAttribute('aria-pressed', String(open));
+  t.title = open ? 'Ocultar transcrição' : 'Mostrar transcrição';
+  updateBadge();
+  try{ localStorage.setItem('nova_log', open ? '1' : '0'); }catch(_){}
+  if(open) setTimeout(()=>{ const l=$('log'); l.scrollTop = l.scrollHeight; }, 30);
+}
+function appendTo(el, text){ el.textContent += text; const log=$('log'); log.scrollTop = log.scrollHeight; }
+
+/* relógio */
+let t0 = 0, clockTimer = null;
+function startClock(){ t0 = Date.now(); clearInterval(clockTimer); clockTimer = setInterval(()=>{
+  const s = Math.floor((Date.now()-t0)/1000); $('clock').textContent = String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); },500); }
+function stopClock(){ clearInterval(clockTimer); }
+
+function setLive(on){
+  live = on;
+  $('liveChip').classList.toggle('live', on);
+  $('chipTxt').textContent = on ? 'AO VIVO' : 'OFFLINE';
+  $('start').classList.toggle('hidden', on);
+  $('mic').classList.toggle('hidden', !on);
+  $('end').classList.toggle('hidden', !on);
+}
+
+/* ============================================================
+   orbe (canvas)
+   ============================================================ */
+const cv = $('orb'), g = cv.getContext('2d');
+let W=0,H=0,DPR=1, lvl=0, lvlTarget=0;
+function resize(){
+  DPR = Math.min(2, window.devicePixelRatio||1);
+  const r = cv.getBoundingClientRect(); W = r.width; H = r.height;
+  cv.width = W*DPR; cv.height = H*DPR; g.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', resize);
+const parts = Array.from({length:70},(_,i)=>({a:Math.random()*6.283,r:1.55+Math.random()*.9,s:(.15+Math.random()*.5)*(Math.random()<.5?-1:1),z:.6+Math.random()*1.6}));
+
+function draw(t){
+  requestAnimationFrame(draw);
+  if(!W) return;
+  const target = (STATES[state]||STATES.off).rgb;
+  for(let i=0;i<3;i++) colorNow[i] += (target[i]-colorNow[i])*.04;
+  applyAccent(colorNow);
+  const [cr,cg,cb] = colorNow.map(Math.round);
+  const rgba = a => `rgba(${cr},${cg},${cb},${a})`;
+
+  const idle = .06 + .04*Math.sin(t*.002);
+  lvl += ((lvlTarget||idle) - lvl) * .18;
+
+  g.clearRect(0,0,W,H);
+  const cx = W/2, cy = H/2 - 6, R = Math.min(W,H)*.20;
+
+  // halo
+  const halo = g.createRadialGradient(cx,cy,R*.4,cx,cy,R*(2.6+lvl*2));
+  halo.addColorStop(0, rgba(.38+lvl*.35)); halo.addColorStop(.45, rgba(.08)); halo.addColorStop(1, rgba(0));
+  g.fillStyle = halo; g.fillRect(0,0,W,H);
+
+  // anéis deformados
+  for(let k=0;k<4;k++){
+    g.beginPath();
+    const n = 160, base = R*(1.12+k*.2), amp = (2.5 + lvl*34) * (1+k*.55);
+    for(let i=0;i<=n;i++){
+      const a = i/n*6.2832;
+      const w = Math.sin(a*3 + t*.0016*(1+k*.4) + k*1.3) + .6*Math.sin(a*5 - t*.0023 + k) + .4*Math.sin(a*8 + t*.003*(k+1));
+      const r = base + w*amp*.5;
+      const x = cx + Math.cos(a)*r, y = cy + Math.sin(a)*r;
+      i? g.lineTo(x,y) : g.moveTo(x,y);
+    }
+    g.closePath(); g.lineWidth = 1.4 - k*.18; g.strokeStyle = rgba(.62 - k*.12); g.stroke();
+  }
+
+  // partículas em órbita
+  for(const p of parts){
+    p.a += p.s*.0016*(1+lvl*5);
+    const r = R*(p.r + Math.sin(t*.001+p.a*3)*.05 + lvl*.35);
+    const x = cx + Math.cos(p.a)*r, y = cy + Math.sin(p.a)*r*.92;
+    g.beginPath(); g.arc(x,y,p.z*(1+lvl*1.4),0,6.283); g.fillStyle = rgba(.35+.45*Math.min(1,lvl*3)); g.fill();
+  }
+
+  // núcleo
+  const core = g.createRadialGradient(cx-R*.28,cy-R*.32,R*.05,cx,cy,R*(1.02+lvl*.12));
+  core.addColorStop(0,'rgba(255,255,255,.95)'); core.addColorStop(.25, rgba(.95)); core.addColorStop(.75, `rgba(${Math.round(cr*.35)},${Math.round(cg*.25)},${Math.round(cb*.7)},.95)`); core.addColorStop(1,'rgba(4,6,16,.95)');
+  g.beginPath(); g.arc(cx,cy,R*(1+lvl*.1),0,6.283); g.fillStyle = core; g.fill();
+  g.lineWidth = 1.5; g.strokeStyle = rgba(.9); g.stroke();
+
+  // faixas internas
+  g.save(); g.beginPath(); g.arc(cx,cy,R*(1+lvl*.1)-1,0,6.283); g.clip();
+  for(let i=0;i<5;i++){
+    g.beginPath();
+    for(let x=-R;x<=R;x+=6){
+      const y = Math.sin(x*.035 + t*.003*(i+1) + i)*R*(.07+lvl*.35) + (i-2)*R*.28;
+      x===-R? g.moveTo(cx+x,cy+y) : g.lineTo(cx+x,cy+y);
+    }
+    g.strokeStyle = `rgba(255,255,255,${.12+lvl*.25})`; g.lineWidth = 1; g.stroke();
+  }
+  g.restore();
+
+  setBars(lvl, t);
+}
+resize(); requestAnimationFrame(draw);
+new ResizeObserver(resize).observe(cv);
+
+/* ============================================================
+   áudio: captura (16 kHz PCM) e reprodução (24 kHz)
+   ============================================================ */
+const WORKLET = `
+class PCMCapture extends AudioWorkletProcessor{
+  constructor(){ super(); this.ratio = sampleRate/16000; this.pos = 0; this.sum = 0; this.cnt = 0; this.out = []; }
+  process(inputs){
+    const ch = inputs[0] && inputs[0][0]; if(!ch) return true;
+    for(let i=0;i<ch.length;i++){
+      this.sum += ch[i]; this.cnt++; this.pos++;
+      if(this.pos >= this.ratio){ this.pos -= this.ratio; this.out.push(this.sum/this.cnt); this.sum = 0; this.cnt = 0; }
+    }
+    if(this.out.length >= 800){
+      const b = new Int16Array(this.out.length);
+      for(let i=0;i<b.length;i++){ const s = Math.max(-1, Math.min(1, this.out[i])); b[i] = s<0 ? s*32768 : s*32767; }
+      this.port.postMessage(b.buffer, [b.buffer]); this.out = [];
+    }
+    return true;
+  }
+}
+registerProcessor('pcm-capture', PCMCapture);`;
+
+let inCtx=null, outCtx=null, micStream=null, inAn=null, outAn=null, outGain=null, node=null;
+let nextTime=0; const playing = new Set();
+const anBuf = new Uint8Array(1024);
+function rms(an){ an.getByteTimeDomainData(anBuf); let s=0; for(let i=0;i<anBuf.length;i++){ const v=(anBuf[i]-128)/128; s+=v*v; } return Math.sqrt(s/anBuf.length); }
+
+async function startAudio(){
+  outCtx = new (window.AudioContext||window.webkitAudioContext)();
+  outGain = outCtx.createGain(); outAn = outCtx.createAnalyser(); outAn.fftSize = 1024;
+  outGain.connect(outAn); outAn.connect(outCtx.destination);
+
+  micStream = await navigator.mediaDevices.getUserMedia({ audio:{ channelCount:1, echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
+  inCtx = new (window.AudioContext||window.webkitAudioContext)();
+  const url = URL.createObjectURL(new Blob([WORKLET],{type:'application/javascript'}));
+  await inCtx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+  const src = inCtx.createMediaStreamSource(micStream);
+  inAn = inCtx.createAnalyser(); inAn.fftSize = 1024;
+  node = new AudioWorkletNode(inCtx, 'pcm-capture');
+  node.port.onmessage = e => {
+    if(muted || !ws || ws.readyState!==1 || !ready) return;
+    ws.send(JSON.stringify({ realtimeInput:{ audio:{ data: bytesToB64(e.data), mimeType:'audio/pcm;rate=16000' } } }));
+  };
+  src.connect(inAn); src.connect(node);   // o nó não vai ao destino: sem eco local
+}
+function stopAudio(){
+  try{ micStream?.getTracks().forEach(t=>t.stop()); }catch(_){}
+  try{ inCtx?.close(); }catch(_){} try{ outCtx?.close(); }catch(_){}
+  micStream=inCtx=outCtx=node=inAn=outAn=outGain=null; playing.clear(); nextTime=0;
+}
+function playPCM(b64, rate){
+  if(!outCtx) return;
+  const bytes = b64ToBytes(b64), n = bytes.length>>1, dv = new DataView(bytes.buffer);
+  const buf = outCtx.createBuffer(1, n, rate), ch = buf.getChannelData(0);
+  for(let i=0;i<n;i++) ch[i] = dv.getInt16(i*2,true)/32768;
+  const s = outCtx.createBufferSource(); s.buffer = buf; s.connect(outGain);
+  const at = Math.max(outCtx.currentTime+.02, nextTime); s.start(at); nextTime = at + buf.duration;
+  playing.add(s); s.onended = () => { playing.delete(s); };
+}
+function stopPlayback(){ playing.forEach(s=>{ try{s.stop();}catch(_){} }); playing.clear(); nextTime = 0; }
+const isPlaying = () => outCtx && nextTime > outCtx.currentTime + .03;
+
+/* medidor → orbe */
+setInterval(()=>{
+  if(demoOn) return;
+  if(!live){ lvlTarget = 0; return; }
+  if(state==='speaking' && outAn) lvlTarget = Math.min(1, rms(outAn)*5);
+  else if(state==='listening' && inAn && !muted) lvlTarget = Math.min(1, rms(inAn)*7);
+  else lvlTarget = state==='thinking' ? .12 : 0;
+  // fim da fala da IA → volta a escutar
+  if(state==='speaking' && !isPlaying() && turnDone){ setState(muted?'muted':'listening'); setCaption('Pode falar…', true); }
+}, 40);
+
+/* ============================================================
+   conexão com a Gemini Live API
+   ============================================================ */
+let ws=null, ready=false, turnDone=true, gotAudioThisTurn=false;
+
+/* Se a página é servida pelo próprio Apps Script, usa google.script.run (sem CORS, sem segredo).
+   Caso contrário, chama o Web App por fetch com a URL e o segredo das configurações. */
+const IN_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+function backend(req){
+  if(IN_GAS){
+    return new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => no(new Error(e && e.message || String(e)))).api(req));
+  }
+  return fetch(cfg.gasUrl, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify({ ...req, secret: cfg.secret }) }).then(r => r.json());
+}
+
+async function getToken(){
+  const j = await backend({ action:'token' });
+  if(!j.ok) throw new Error(j.error || 'Falha ao obter token');
+  return j.token;
+}
+
+async function callTool(name, args){
+  const j = await backend({ action:'tool', tool:name, args });
+  return j.ok ? { result: j.result } : { error: j.error || 'erro na ferramenta' };
+}
+
+async function startSession(){
+  if(IN_GAS) cfg.mode = 'token';
+  if(cfg.mode==='token' && !IN_GAS && (!cfg.gasUrl || !cfg.secret)){ openCfg(); return; }
+  if(cfg.mode==='key' && !cfg.apiKey){ openCfg(); return; }
+  if(!navigator.mediaDevices?.getUserMedia){ addMsg('sys','Este navegador/contexto não libera o microfone. Use HTTPS.',''); return; }
+
+  setState('connecting'); setCaption('Estabelecendo conexão segura…', true); $('start').disabled = true;
+  try{
+    await startAudio();
+    const url = cfg.mode==='token'
+      ? WS_BASE+'BidiGenerateContentConstrained?access_token='+encodeURIComponent(await getToken())
+      : WS_BASE+'BidiGenerateContent?key='+encodeURIComponent(cfg.apiKey);
+    ws = new WebSocket(url);
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ setup:{
+        model: 'models/'+cfg.model.replace(/^models\//,''),
+        generationConfig:{ responseModalities:['AUDIO'],
+          speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName: cfg.voice } } } },
+        systemInstruction:{ parts:[{ text: SYSTEM_PROMPT }] },
+        tools: TOOL_DECLARATIONS,
+        inputAudioTranscription:{}, outputAudioTranscription:{}
+      }}));
+    };
+    ws.onmessage = onMessage;
+    ws.onerror = () => fail('Falha na conexão com a Gemini Live API.');
+    ws.onclose = ev => { if(live){ addMsg('sys', `Sessão encerrada pelo servidor${ev.reason?': '+ev.reason:''}. Inicie novamente para continuar.`, ev.code===1000?'':'err'); endSession(true); } };
+    setLive(true); startClock();
+  }catch(e){
+    fail(e.name==='NotAllowedError' ? 'Permissão de microfone negada.' : (e.message||String(e)));
+  }
+}
+
+function fail(msg){
+  addMsg('sys', msg, 'err'); endSession(true);
+}
+
+async function onMessage(ev){
+  let raw = ev.data; if(raw instanceof Blob) raw = await raw.text();
+  let m; try{ m = JSON.parse(raw); }catch(_){ return; }
+
+  if(m.setupComplete){
+    ready = true; $('start').disabled = false; setState('listening'); setCaption('Estou ouvindo. Pode falar.', true);
+    addMsg('sys','Link estabelecido · canal de voz ativo','ok'); return;
+  }
+  if(m.toolCall){ handleTools(m.toolCall.functionCalls||[]); return; }
+  if(m.toolCallCancellation){ return; }
+
+  const sc = m.serverContent; if(!sc) return;
+
+  if(sc.interrupted){ stopPlayback(); curAI = null; turnDone = true; if(live) setState(muted?'muted':'listening'); }
+
+  if(sc.inputTranscription?.text){
+    if(!curUser){ curUser = addMsg('user',''); }
+    appendTo(curUser, sc.inputTranscription.text);
+    setCaption(curUser.textContent.trim(), false);
+    if(state!=='listening' && state!=='muted' && !isPlaying()) setState('listening');
+  }
+  const parts = sc.modelTurn?.parts || [];
+  for(const p of parts){
+    if(p.inlineData?.data){
+      if(!gotAudioThisTurn){ gotAudioThisTurn = true; curUser = null; }
+      turnDone = false; setState('speaking');
+      const rate = parseInt((/rate=(\d+)/.exec(p.inlineData.mimeType||'')||[])[1] || '24000',10);
+      playPCM(p.inlineData.data, rate);
+    }
+  }
+  if(sc.outputTranscription?.text){
+    curUser = null;
+    if(!curAI){ curAI = addMsg('ai',''); }
+    appendTo(curAI, sc.outputTranscription.text);
+    setCaption(curAI.textContent.trim(), false);
+  }
+  if(sc.turnComplete){ turnDone = true; gotAudioThisTurn = false; curAI = null; curUser = null; }
+}
+
+async function handleTools(calls){
+  setState('thinking');
+  const responses = [];
+  for(const c of calls){
+    const label = `⟳ consultando sistema → ${c.name}(${Object.values(c.args||{}).map(v=>JSON.stringify(v)).join(', ')})`;
+    const el = addMsg('sys', label, '');
+    let out; try{ out = await callTool(c.name, c.args||{}); }catch(e){ out = { error: String(e.message||e) }; }
+    el.textContent = (out.error ? '✕ ' : '✓ ') + c.name + (out.error ? ' · '+out.error : ' · concluído');
+    el.parentElement.classList.add(out.error?'err':'ok');
+    responses.push({ id:c.id, name:c.name, response: out.error ? { error: out.error } : { result: out.result } });
+  }
+  if(ws && ws.readyState===1) ws.send(JSON.stringify({ toolResponse:{ functionResponses: responses } }));
+}
+
+function endSession(silent){
+  ready = false; live = false;
+  try{ ws && ws.readyState<2 && ws.close(1000,'fim'); }catch(_){} ws = null;
+  stopAudio(); stopClock(); stopPlayback();
+  setLive(false); $('start').disabled = false; muted = false; syncMic();
+  setState('off'); lvlTarget = 0; curUser = curAI = null; turnDone = true; gotAudioThisTurn = false;
+  setCaption(silent ? 'Sessão encerrada. Pressione “Iniciar entrevista” para recomeçar.' : 'Entrevista encerrada. Obrigado pela conversa.', true);
+  $('chipTxt').textContent = 'OFFLINE';
+}
+
+function syncMic(){
+  $('mic').classList.toggle('muted', muted); $('slash').classList.toggle('hidden', !muted);
+  $('mic').setAttribute('aria-label', muted ? 'Ativar microfone' : 'Silenciar microfone');
+  if(live && (state==='listening' || state==='muted')) setState(muted?'muted':'listening');
+}
+
+/* ============================================================
+   demonstração (sem conexão) — para ver a interface
+   ============================================================ */
+let demoOn = false, demoTimers = [];
+function demo(){
+  if(demoOn){ stopDemo(); return; }
+  closeCfg(); demoOn = true; setLive(true); startClock();
+  $('end').onclick = stopDemo;
+  const T = (ms,fn)=>demoTimers.push(setTimeout(fn,ms));
+  const wob = (ms, amp)=>{ const id=setInterval(()=>{ lvlTarget = amp*(.35+.65*Math.abs(Math.sin(Date.now()*.012)*Math.cos(Date.now()*.007))); },50); demoTimers.push(id); T(ms,()=>{clearInterval(id);lvlTarget=0;}); };
+  setState('connecting'); setCaption('Estabelecendo conexão segura…', true);
+  T(900,()=>{ setState('listening'); setCaption('Estou ouvindo. Pode falar.', true); addMsg('sys','Link estabelecido · modo demonstração','ok'); });
+  T(2200,()=>{ const u=addMsg('user','Oi Nova, qual é o status do pedido 4821?'); setCaption('Oi Nova, qual é o status do pedido 4821?',false); wob(2200,.7); });
+  T(4600,()=>{ setState('thinking'); const e=addMsg('sys','⟳ consultando sistema → consultar_registros("Pedidos", "4821")',''); lvlTarget=.12;
+    T(1500,()=>{ e.textContent='✓ consultar_registros · concluído'; e.parentElement.classList.add('ok'); }); });
+  T(6400,()=>{ setState('speaking'); const a=addMsg('ai','O pedido 4821 está em separação e sai para entrega hoje, até as 17 horas. Quer que eu crie uma tarefa para acompanhar?'); setCaption(a.textContent,false); wob(5200,.85); });
+  T(11800,()=>{ setState('listening'); setCaption('Pode falar…',true); });
+  T(15000,()=>{ if(demoOn) stopDemo(); });
+}
+function stopDemo(){
+  demoTimers.forEach(t=>{clearTimeout(t);clearInterval(t);}); demoTimers=[]; demoOn=false;
+  $('end').onclick = onEnd; setLive(false); stopClock(); setState('off'); lvlTarget=0;
+  setCaption('Demonstração finalizada. Configure a conexão e pressione “Iniciar entrevista”.', true);
+}
+
+/* ============================================================
+   eventos
+   ============================================================ */
+function openCfg(){
+  $('cMode').value = cfg.mode; $('cUrl').value = cfg.gasUrl; $('cSecret').value = cfg.secret; $('cKey').value = cfg.apiKey;
+  $('cModel').value = cfg.model; $('cVoice').value = cfg.voice; toggleMode();
+  $('cfg').classList.remove('hidden'); setTimeout(()=>$('cUrl').focus(),30);
+}
+function closeCfg(){ $('cfg').classList.add('hidden'); }
+function toggleMode(){ const t=$('cMode').value==='token'; $('gTok').classList.toggle('hidden',!t); $('gKey').classList.toggle('hidden',t); }
+const onEnd = () => endSession(false);
+
+$('toggleLog').onclick = () => setLogOpen(!logOpen);
+$('hideLog').onclick = () => setLogOpen(false);
+setLogOpen(logOpen);
+$('openCfg').onclick = openCfg; $('cClose').onclick = closeCfg; $('cMode').onchange = toggleMode; $('demo').onclick = demo;
+$('cfg').addEventListener('click', e=>{ if(e.target===$('cfg')) closeCfg(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeCfg(); });
+$('cSave').onclick = () => {
+  cfg = { ...cfg, mode:$('cMode').value, gasUrl:$('cUrl').value.trim(), secret:$('cSecret').value, apiKey:$('cKey').value.trim(),
+          model:$('cModel').value.trim()||DEFAULTS.model, voice:$('cVoice').value };
+  store.set(cfg); $('modelTag').textContent = cfg.model.toUpperCase(); closeCfg();
+};
+$('start').onclick = startSession;
+$('end').onclick = onEnd;
+$('mic').onclick = () => { muted = !muted; syncMic(); };
+$('modelTag').textContent = cfg.model.toUpperCase();
+window.addEventListener('beforeunload', ()=>{ try{ ws && ws.close(); }catch(_){} });
+</script>
+</body>
+</html>
