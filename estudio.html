@@ -146,6 +146,43 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,.8fr);gap:
 .app.pre{opacity:0;transform:translateY(18px) scale(.985)}
 @media (prefers-reduced-motion:reduce){.door-in>*{opacity:1;transform:none}}
 
+/* tela de escolha: continuar ou começar uma entrevista */
+.door-in.largo{max-width:820px;width:100%}
+.door-in.largo .door-orb{width:84px;height:84px;margin-bottom:14px}
+.door-in.largo .door-orb::after{inset:22px}
+.door-in.largo p{margin:8px 0 18px}
+.escolha{text-align:left;max-height:min(62vh,640px);overflow:auto;padding:2px 4px 4px;margin:0 -4px}
+.escolha::-webkit-scrollbar{width:6px}.escolha::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}
+.esc-sec{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:16px 18px;margin-bottom:14px}
+.esc-sec h3{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.18em;color:var(--dim);margin-bottom:10px;text-transform:uppercase}
+.esc-lista{display:grid;gap:6px;max-height:240px;overflow:auto}
+.esc-item{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid transparent;transition:.15s}
+.esc-item:hover,.esc-item:focus-visible{border-color:rgba(var(--accent),.45);background:rgba(var(--accent),.06)}
+.esc-item.sel{border-color:rgba(var(--accent),.7);background:rgba(var(--accent),.1)}
+.esc-item b{display:block;font-weight:500;font-size:14.5px;line-height:1.35}
+.esc-item small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.esc-item .esc-txt{flex:1;min-width:0}
+.esc-tag{flex:none;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;padding:4px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+.esc-tag.ok{color:var(--mint);border-color:rgba(94,255,200,.35)}
+.esc-tag.falta{color:var(--warn);border-color:rgba(255,184,107,.35)}
+.esc-seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.esc-seg button{all:unset;cursor:pointer;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;padding:8px 13px;border-radius:999px;border:1px solid var(--line);color:var(--dim);text-transform:uppercase;transition:.15s}
+.esc-seg button.sel{color:#03050d;background:rgb(var(--accent));border-color:transparent}
+.esc-seg button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.esc-campo{margin-bottom:12px}
+.esc-campo label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim);margin-bottom:6px;text-transform:uppercase}
+.esc-campo input,.esc-campo select{width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--ink);font:inherit;font-size:14px;color-scheme:dark}
+.esc-campo select option{background:#0a1124}
+.esc-campo input:focus,.esc-campo select:focus{outline:2px solid rgba(var(--accent),.6);outline-offset:1px}
+.esc-radio{display:flex;gap:10px;align-items:flex-start;padding:8px 2px;font-size:13.5px;cursor:pointer}
+.esc-radio input{margin-top:3px;accent-color:rgb(94,231,255)}
+.esc-radio small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.esc-nota{color:var(--dim);font-size:12.5px;line-height:1.5}
+.esc-erro{color:var(--err);font-size:13px;min-height:18px;margin:4px 0 10px}
+.esc-acoes{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;position:sticky;bottom:0;padding:16px 0 4px;background:linear-gradient(transparent,var(--bg) 45%)}
+.esc-vazio{color:var(--faint);font-size:13px;padding:8px 2px}
+.door .escolha small{font-family:var(--sans);letter-spacing:0;font-size:12px;color:var(--dim);margin-top:2px;display:block}
+
 /* painel do Estúdio (blocos, resumo, documentos) */
 .est{padding:16px 22px 14px;border-bottom:1px solid var(--line);max-height:58%;overflow:auto}
 .est h4{font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.18em;color:var(--dim);margin-bottom:4px}
@@ -208,6 +245,7 @@ main.no-log .stage{width:min(100%,1100px);justify-self:center}
     <div class="door-eyebrow">NOVA · ESTÚDIO DE PROCESSOS</div>
     <h1 id="doorT">Preparando a sala…</h1>
     <p id="doorSub">Conferindo o seu acesso à entrevista.</p>
+    <div class="escolha hidden" id="escolha"></div>
     <button class="btn primary" id="doorGo" type="button" disabled>Entrar na sala</button>
     <small id="doorHint"></small>
   </div>
@@ -266,7 +304,7 @@ main.no-log .stage{width:min(100%,1100px);justify-self:center}
 <div class="modal hidden" id="cfg" role="dialog" aria-modal="true" aria-labelledby="cfgT">
   <div class="card">
     <h3 id="cfgT">Voz</h3>
-    <p class="sub">A conexão com o HUB vem do link aberto pelo botão “Entrevistar por voz”. A chave da Gemini fica no Apps Script; este navegador recebe apenas um token temporário de uso único.</p>
+    <p class="sub">O acesso vem do link aberto pelo botão “Entrevista por voz” do Estúdio, no Hub. A chave da Gemini fica no Apps Script; este navegador recebe apenas um token temporário de uso único.</p>
     <div class="row">
       <div class="f"><label for="cModel">Modelo</label><input id="cModel" autocomplete="off"></div>
       <div class="f"><label for="cVoice">Voz</label>
@@ -291,24 +329,29 @@ const DEFAULTS = {
 };
 
 /* ----- ligação com o HUB -----
-   O botão "Entrevistar por voz" do HUB abre esta página assim:
-     .../estudio.html#t=<ticket>&api=<URL da implantação pública do Apps Script>
-   O ticket fica só na memória/sessionStorage desta aba e sai da barra de endereço. */
+   Endereço /exec da implantação PÚBLICA ("Qualquer pessoa") do Apps Script do Hub.
+   Fica fixo aqui de propósito: a página nunca aceita outro servidor vindo do link. */
+const API_URL = 'https://script.google.com/macros/s/AKfycbyFWerpiYh6Mwjyw805hJmXVWRafmRB3igKx6vtge6PsIUfwTR0-Iy9Il7aube8Tbc/exec';
+
+/* O botão "Entrevista por voz" do Estúdio (no Hub) abre esta página assim:
+     .../estudio.html#t=<ticket>&hub=<endereço do Hub>
+   O ticket fica só no sessionStorage desta aba e sai da barra de endereço. */
 const LINK = (() => {
-  let t = '', api = '', hub = '';
+  let t = '', hub = '';
   try {
     const h = new URLSearchParams(location.hash.replace(/^#/, ''));
-    t = h.get('t') || ''; api = h.get('api') || ''; hub = h.get('hub') || '';
-    if (t && api) {
-      sessionStorage.setItem('estudio_link', JSON.stringify({ t, api, hub }));
+    t = h.get('t') || ''; hub = h.get('hub') || '';
+    if (t) {
+      sessionStorage.setItem('estudio_link', JSON.stringify({ t, hub }));
       history.replaceState(null, '', location.pathname + location.search);
     } else {
       const s = JSON.parse(sessionStorage.getItem('estudio_link') || '{}');
-      t = s.t || ''; api = s.api || ''; hub = s.hub || '';
+      t = s.t || ''; hub = s.hub || '';
     }
   } catch (_) {}
-  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(api)) api = '';   // só aceita endereços do Apps Script
-  if (!/^https:\/\/script\.google\.com\//.test(hub)) hub = '';                  // idem para o endereço do Hub
+  if (!/^[0-9a-f]{64}$/.test(t)) t = '';
+  if (!/^https:\/\/script\.google\.com\//.test(hub)) hub = '';                  // só aceita o endereço do Hub
+  const api = /^https:\/\/script\.google\.com\/.+\/exec$/.test(API_URL) ? API_URL : '';
   return { ticket: t, api, hub };
 })();
 
@@ -318,9 +361,10 @@ const SYSTEM_PROMPT = `Você é a VOZ do Estúdio de Processos da Sefaz-CE, fala
 REGRAS
 1. Sempre que o entrevistado disser algo de conteúdo (resposta, correção, informação sobre o processo), chame a ferramenta "responder" com o que ele disse, fiel ao que foi falado, em texto. Se ele disser que não sabe, envie o texto começando com "[Não sei]".
 2. A ferramenta devolve o campo "fala". Leia a "fala" em voz alta, exatamente como veio, sem resumir, sem acrescentar comentários e sem inventar perguntas.
+   Nunca repita, resuma ou confirme em voz alta o que o entrevistado acabou de dizer: ele já sabe o que falou. Vá direto à "fala".
 3. Se a ferramenta devolver "aguardando_confirmacao", a "fala" já inclui o resumo do bloco: leia tudo e pergunte se está correto. Se o entrevistado confirmar ("sim", "está certo", "pode seguir"), chame "confirmar_bloco" uma única vez. Se ele corrigir ou acrescentar algo, chame "responder" com a correção. Só use "confirmar_bloco" logo depois de ler um resumo; um "sim" a uma pergunta comum da entrevista é uma resposta: use "responder". Se o resultado trouxer "instrucao", siga-a, sem falar em erro.
 4. Se "concluida" for verdadeiro, todos os blocos foram confirmados: pergunte se pode gerar os documentos. Só chame "gerar_documentos" depois do "sim" do entrevistado.
-5. Antes de chamar uma ferramenta, diga uma frase curtíssima de espera (a resposta leva alguns segundos) e VARIE a cada vez, sem repetir a mesma duas vezes seguidas. Exemplos de estilo, que você pode alternar e inventar parecidos: "um instante", "só um momento", "já te respondo", "aguarde um pouquinho", "deixa eu organizar isso aqui", "anotando isso", "um segundinho", "pronto, só um momento", "certo, já volto com você". Fale de forma natural, às vezes com um "entendi" ou "certo" antes, e nunca mais de uma frase curta. Depois leia a "fala" devolvida pela ferramenta. Se a ferramenta devolver erro, explique o erro em uma frase simples e peça para repetir.
+5. Antes de chamar uma ferramenta, diga no máximo duas ou três palavras de espera (a resposta leva alguns segundos) e VARIE a cada vez: "um instante", "anotado", "só um momento", "certo, um segundo", "já volto". Nada além disso: sem "entendi que...", sem repetir a resposta. Depois leia a "fala" devolvida pela ferramenta. Se a ferramenta devolver erro, explique o erro em uma frase simples e peça para repetir.
 6. Mensagens do tipo [SISTEMA] pedem apenas que você leia em voz alta o texto indicado, exatamente como está.
 7. Fale de forma natural e calorosa, sem listas, símbolos ou markdown. Se o entrevistado interromper, pare e escute.`;
 
@@ -593,7 +637,8 @@ let ws=null, ready=false, turnDone=true, gotAudioThisTurn=false;
 /* Toda chamada ao HUB vai para a implantação pública do Apps Script, sempre com o ticket.
    O servidor descobre quem é o usuário pelo ticket (nunca por algo enviado aqui). */
 function backend(req){
-  if(!LINK.ticket || !LINK.api) return Promise.reject(new Error('Abra esta página pelo botão “Entrevistar por voz” do HUB.'));
+  if(!LINK.api) return Promise.reject(new Error('Página sem o endereço do servidor (API_URL). Fale com a equipe de processos.'));
+  if(!LINK.ticket) return Promise.reject(new Error('Abra esta página pelo botão “Entrevista por voz” do Estúdio, no Hub.'));
   return fetch(LINK.api, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
     body: JSON.stringify({ ...req, ticket: LINK.ticket }) }).then(r => r.json());
 }
@@ -659,7 +704,9 @@ function renderEst(){
     h += `<div class="resumo"><b>TODOS OS BLOCOS CONFIRMADOS</b>Diga “pode gerar” ou use o botão abaixo.</div>
       <div class="acoes"><button class="btn primary" id="estGerar" type="button">Gerar POP e fluxo</button></div>`;
   }
+  if(!live) h += `<div class="acoes" style="margin-top:8px"><button class="btn" id="estTrocar" type="button">Outra entrevista</button></div>`;
   box.innerHTML = h;
+  $('estTrocar') && ($('estTrocar').onclick = trocarEntrevista);
   $('estConfirmar') && ($('estConfirmar').onclick = () => acaoDaTela('confirmar_bloco'));
   $('estGerar') && ($('estGerar').onclick = () => acaoDaTela('gerar_documentos'));
   $('estResumo') && ($('estResumo').onclick = () => acaoDaTela('responder', { texto: 'Considero este bloco completo. Marque o bloco como pronto e apresente o resumo para eu conferir.' }));
@@ -703,16 +750,27 @@ function oQueSeraGerado(c){
   return t.length > 1 ? 'o POP e o fluxo' : (t[0] === 'pop' ? 'o POP' : 'o fluxo');
 }
 
-/** Primeira fala da sala: boas-vindas como numa entrevista e já a pergunta atual. */
+/** Última pergunta de um texto (as falas do Hub podem trazer explicações antes dela). */
+function ultimaPergunta(t){
+  const frases = String(t || '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/);
+  for(let i = frases.length - 1; i >= 0; i--) if(/\?$/.test(frases[i])) return frases[i];
+  return frases[frases.length - 1] || '';
+}
+
+/** Primeira fala da sala: uma saudação curta e já a pergunta. */
 function montarAbertura(){
-  const f = falaDe(EST);
   const retomando = (EST.historico || []).some(h => h.papel === 'user' && !h.sis);
-  if(retomando){
-    return saudacaoCompleta() + 'Que bom ter você de volta ao Nova Estúdio. Vamos retomar de onde paramos. ' + f;
+  let pergunta;
+  if(EST.aguardando && EST.aguardando.resumo){
+    const bloco = (EST.blocos || []).find(b => b.id === EST.aguardando.bloco);
+    pergunta = 'Ficou faltando conferir o resumo' + (bloco ? ' de ' + bloco.titulo : '') + '. ' + falaDe({ historico: [], aguardando: EST.aguardando }) + ' Está correto?';
+  } else {
+    const msgs = (EST.historico || []).filter(h => h.papel === 'bot' && !h.sis);
+    pergunta = ultimaPergunta(msgs.length ? msgs[msgs.length - 1].texto : '');
   }
-  return saudacaoCompleta() + 'Seja bem-vindo ao Nova Estúdio. Aqui, juntos, vamos construir ' + oQueSeraGerado(EST) +
-    ' do processo ' + EST.processo + '. Vou fazer uma pergunta de cada vez e, ao final de cada bloco, leio um resumo para você confirmar. ' +
-    'Pode me interromper quando quiser. Então, vamos lá. ' + f;
+  if(retomando) return saudacaoCompleta() + 'Vamos continuar. ' + pergunta;
+  return saudacaoCompleta() + 'Vamos montar ' + oQueSeraGerado(EST) + ' do processo ' + EST.processo +
+    '. Ao fim de cada parte eu leio um resumo rápido. ' + pergunta;
 }
 
 /* ---------- porta de entrada ---------- */
@@ -740,6 +798,188 @@ function portaAviso(titulo, sub, comDemo){
   else { b.classList.add('hidden'); }
 }
 
+/* ---------- escolha: continuar ou começar uma entrevista ---------- */
+const ESC = { ctx: null, aba: 'continuar', origem: 'existente', busca: '', processoId: '',
+  novoNome: '', novoDestino: '', artefato: 'ambos', modo: { pop: 'atualizar', fluxo: 'atualizar' }, trilha: { pop: '', fluxo: '' }, ocupado: false };
+
+const escNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function escProc(){ return ((ESC.ctx && ESC.ctx.processos) || []).find(p => p.id === ESC.processoId) || null; }
+function escDocs(tipo){ const p = escProc(); return p ? ((tipo === 'pop' ? p.pops : p.fluxos) || []) : []; }
+function escUnidade(p){ return [p.coordenacao, p.setor, p.nucleo].filter(v => v && String(v).indexOf('Sem ') !== 0).join(' › ') || p.grupo || ''; }
+function escSituacao(s){ return ({ APROVADO:'publicado', PENDENTE:'em curadoria', REPROVADO:'reprovado' })[s] || String(s || '').toLowerCase(); }
+
+async function abrirEscolha(pronto){
+  const box = $('escolha');
+  $('door').querySelector('.door-in').classList.add('largo');
+  $('doorT').textContent = saudacao() + '!';
+  $('doorSub').textContent = 'Carregando as suas entrevistas…';
+  $('doorGo').classList.add('hidden');
+  box.classList.remove('hidden');
+  box.innerHTML = '';
+  try{
+    const j = pronto ? { ok:true, result:pronto } : await backend({ action:'contexto' });
+    if(!j.ok) throw new Error(j.error || 'Não foi possível carregar.');
+    ESC.ctx = j.result;
+    const nome = (j.result.usuario && j.result.usuario.primeiroNome) || '';
+    $('doorT').textContent = saudacao() + (nome ? ', ' + nome : '') + '!';
+    $('doorSub').textContent = 'Continue uma entrevista ou comece uma nova. Tudo fica salvo no Hub.';
+    if(!(ESC.ctx.sessoes || []).length) ESC.aba = 'nova';
+    renderEscolha();
+  }catch(e){
+    box.classList.add('hidden');
+    portaAviso('Não foi possível abrir a sala', (e && e.message) || String(e), false);
+  }
+}
+
+function renderEscolha(){
+  const box = $('escolha'); const c = ESC.ctx; if(!c) return;
+  const sessoes = c.sessoes || [];
+  const abas = `<div class="esc-seg" role="tablist">
+      <button type="button" class="${ESC.aba==='continuar'?'sel':''}" onclick="escSet('aba','continuar')">Continuar (${sessoes.length})</button>
+      <button type="button" class="${ESC.aba==='nova'?'sel':''}" onclick="escSet('aba','nova')">Nova entrevista</button></div>`;
+  let corpo = '';
+  if(ESC.aba === 'continuar'){
+    corpo = `<div class="esc-sec"><h3>Entrevistas em andamento</h3><div class="esc-lista">` +
+      (sessoes.length ? sessoes.map(x => `<button type="button" class="esc-item" data-id="${esc(x.id)}" onclick="escAbrir(this.dataset.id)">
+          <span class="esc-txt"><b>${esc(x.processo)}</b><small>${esc(x.confirmados)} de ${esc(x.totalBlocos)} blocos confirmados · ${esc(x.atualizado)}</small></span>
+          <span class="esc-tag ok">CONTINUAR</span></button>`).join('')
+        : '<div class="esc-vazio">Nenhuma entrevista em andamento.</div>') + `</div></div>`;
+  } else {
+    corpo = renderNova();
+  }
+  box.innerHTML = abas + corpo + `<div class="esc-erro" id="escErro" role="alert"></div>` +
+    (ESC.aba === 'nova' ? `<div class="esc-acoes"><button class="btn primary" id="escIr" type="button" onclick="escIniciar()">Preparar entrevista</button></div>` : '');
+  if(ESC.aba === 'nova' && ESC.origem === 'existente') renderListaProc();
+}
+
+function renderNova(){
+  const seg = (campo, v, r) => `<button type="button" class="${ESC[campo]===v?'sel':''}" onclick="escSet('${campo}','${v}')">${r}</button>`;
+  let h = `<div class="esc-sec"><h3>Processo</h3><div class="esc-seg">${seg('origem','existente','Já cadastrado')}${seg('origem','novo','Processo novo')}</div>`;
+  if(ESC.origem === 'existente'){
+    h += `<div class="esc-campo"><input id="escBusca" placeholder="Buscar por processo ou unidade" value="${esc(ESC.busca)}" oninput="ESC.busca=this.value; renderListaProc()" aria-label="Buscar processo"></div>
+      <div class="esc-lista" id="escLista"></div>`;
+  } else {
+    const ops = ((ESC.ctx && ESC.ctx.destinos) || []).map(d => `<option value="${esc(d.id)}" ${d.id===ESC.novoDestino?'selected':''}>${esc(d.label)}</option>`).join('');
+    h += `<div class="esc-campo"><label for="escNome">Nome do processo</label><input id="escNome" maxlength="150" placeholder="Restituição de ICMS pago indevidamente" value="${esc(ESC.novoNome)}" oninput="ESC.novoNome=this.value"></div>
+      <div class="esc-campo"><label for="escDest">Onde o processo ficará no Hub</label><select id="escDest" onchange="ESC.novoDestino=this.value"><option value="">Selecione o setor ou núcleo</option>${ops}</select></div>
+      <div class="esc-nota">A pasta do processo só é criada no Hub quando os documentos forem gerados.</div>`;
+  }
+  h += `</div><div class="esc-sec"><h3>O que construir</h3><div class="esc-seg">${seg('artefato','ambos','POP + fluxo')}${seg('artefato','pop','Só o POP')}${seg('artefato','fluxo','Só o fluxo')}</div>`;
+  if(ESC.origem === 'existente' && escProc()){
+    if(ESC.artefato !== 'fluxo') h += htmlVersao('pop', 'POP');
+    if(ESC.artefato !== 'pop')   h += htmlVersao('fluxo', 'fluxo');
+  }
+  return h + `</div>`;
+}
+
+function htmlVersao(tipo, rotulo){
+  const docs = escDocs(tipo);
+  if(!docs.length) return `<div class="esc-nota" style="margin-top:4px">Este processo ainda não tem ${rotulo}: um documento novo será criado.</div>`;
+  const modo = ESC.modo[tipo];
+  const radio = (v, t, d) => `<label class="esc-radio"><input type="radio" name="escModo-${tipo}" ${modo===v?'checked':''} onchange="ESC.modo.${tipo}='${v}'; renderEscolha()"><span>${t}<small>${d}</small></span></label>`;
+  const seletor = (docs.length > 1 && modo === 'atualizar')
+    ? `<div class="esc-campo" style="margin:2px 0 6px 28px"><select aria-label="Documento a atualizar" onchange="ESC.trilha.${tipo}=this.value">${docs.map(d => `<option value="${esc(d.tipo_documento)}" ${d.tipo_documento===ESC.trilha[tipo]?'selected':''}>${esc(d.nome)} (${esc(escSituacao(d.situacao))})</option>`).join('')}</select></div>` : '';
+  return `<div style="margin-top:6px"><div class="esc-nota">${rotulo === 'POP' ? 'POP' : 'Fluxo'} já existe neste processo${docs.length === 1 ? ': ' + esc(docs[0].nome) : ' (' + docs.length + ' documentos)'}.</div>
+    ${radio('atualizar', 'Atualizar o documento atual', 'A IA parte do conteúdo existente; a nova versão passa pela curadoria.')}${seletor}
+    ${radio('novo', 'Criar outro ' + rotulo, 'Documento independente, para um subprocesso ou variação.')}</div>`;
+}
+
+function renderListaProc(){
+  const el = $('escLista'); if(!el) return;
+  const termo = escNorm(ESC.busca);
+  const itens = ((ESC.ctx && ESC.ctx.processos) || []).filter(p => !termo || escNorm([p.processo, p.grupo, p.coordenacao, p.setor, p.nucleo].join(' ')).includes(termo));
+  const tag = (r, ok) => `<span class="esc-tag ${ok?'ok':'falta'}">${ok ? r : 'SEM ' + r}</span>`;
+  el.innerHTML = itens.length ? itens.slice(0, 60).map(p => `<button type="button" class="esc-item ${p.id===ESC.processoId?'sel':''}" data-id="${esc(p.id)}" onclick="escProcesso(this.dataset.id)">
+      <span class="esc-txt"><b>${esc(p.processo)}</b><small>${esc(escUnidade(p))}</small></span>${tag('POP', p.hasPOP)}${tag('FLUXO', p.hasBPMN)}</button>`).join('') +
+      (itens.length > 60 ? `<div class="esc-vazio">Mostrando 60 de ${itens.length}. Use a busca para refinar.</div>` : '')
+    : '<div class="esc-vazio">Nenhum processo encontrado.</div>';
+}
+
+function escSet(campo, valor){ ESC[campo] = valor; renderEscolha(); }
+
+function escProcesso(id){
+  ESC.processoId = id;
+  ['pop', 'fluxo'].forEach(tipo => {              // padrão: atualizar o documento principal, se existir
+    const docs = escDocs(tipo);
+    if(!docs.length){ ESC.modo[tipo] = 'novo'; ESC.trilha[tipo] = ''; return; }
+    const base = tipo === 'pop' ? 'pop' : 'bpmn';
+    ESC.trilha[tipo] = (docs.find(d => d.tipo_documento === base) || docs[0]).tipo_documento;
+    ESC.modo[tipo] = 'atualizar';
+  });
+  renderEscolha();
+}
+
+function escErro(msg){ const el = $('escErro'); if(el) el.textContent = msg || ''; }
+
+async function escAbrir(id){
+  if(ESC.ocupado) return; ESC.ocupado = true;
+  document.querySelectorAll('#escolha button').forEach(b => b.disabled = true);
+  $('doorSub').textContent = 'Abrindo a entrevista…';
+  try{
+    const j = await backend({ action:'abrir', id });
+    if(!j.ok) throw new Error(j.error || 'Não foi possível abrir.');
+    entrarNaPorta(j.result);
+  }catch(e){
+    ESC.ocupado = false; renderEscolha(); escErro((e && e.message) || String(e));
+    $('doorSub').textContent = 'Continue uma entrevista ou comece uma nova. Tudo fica salvo no Hub.';
+  }
+}
+
+function escConfig(){
+  const p = escProc();
+  const tipos = ESC.artefato === 'ambos' ? ['pop', 'fluxo'] : [ESC.artefato];
+  if(ESC.origem === 'existente'){
+    if(!p) throw new Error('Escolha um processo na lista.');
+  } else {
+    if(String(ESC.novoNome || '').trim().length < 5) throw new Error('Informe o nome do processo (mínimo de 5 caracteres).');
+    if(!ESC.novoDestino) throw new Error('Escolha onde o processo ficará no Hub.');
+  }
+  const docs = {};
+  tipos.forEach(t => {
+    const existe = escDocs(t).length > 0;
+    const modo = existe ? ESC.modo[t] : 'novo';
+    if(modo === 'atualizar' && !ESC.trilha[t]) throw new Error('Escolha qual documento será atualizado.');
+    docs[t] = { modo, trilha: modo === 'atualizar' ? ESC.trilha[t] : '' };
+  });
+  return { origem: ESC.origem, processoId: p ? p.id : '', processo: p ? p.processo : ESC.novoNome.trim(),
+           destinoId: p ? '' : ESC.novoDestino, tipos, docs };
+}
+
+async function escIniciar(){
+  if(ESC.ocupado) return;
+  let cfgSessao;
+  try{ cfgSessao = escConfig(); }catch(e){ return escErro(e.message); }
+  ESC.ocupado = true;
+  document.querySelectorAll('#escolha button, #escolha input, #escolha select').forEach(b => b.disabled = true);
+  const b = $('escIr'); if(b) b.textContent = 'Preparando…';
+  $('doorSub').textContent = 'A IA está lendo o que já existe sobre o processo. Isso leva alguns segundos.';
+  try{
+    const j = await backend({ action:'iniciar', cfg: cfgSessao });
+    if(!j.ok) throw new Error(j.error || 'Não foi possível iniciar.');
+    entrarNaPorta(j.result);
+  }catch(e){
+    ESC.ocupado = false; renderEscolha(); escErro((e && e.message) || String(e));
+    $('doorSub').textContent = 'Continue uma entrevista ou comece uma nova. Tudo fica salvo no Hub.';
+  }
+}
+
+/** Entrevista escolhida: mostra a porta "Entrar na sala". */
+function entrarNaPorta(c){
+  ESC.ocupado = false;
+  $('escolha').classList.add('hidden');
+  $('door').querySelector('.door-in').classList.remove('largo');
+  $('doorGo').classList.remove('hidden');
+  aplicarSessao(c);
+  preencherPorta(c);
+}
+
+/** Volta para a escolha (recarrega a página mantendo o acesso desta aba). */
+function trocarEntrevista(){
+  try{ sessionStorage.setItem('estudio_escolher', '1'); }catch(_){}
+  endSession(true);
+  location.reload();
+}
+
 /** Pede à Gemini que leia um texto exatamente como está. */
 function sayText(texto){
   if(!texto || !ws || ws.readyState !== 1 || !ready) return;
@@ -760,13 +1000,13 @@ async function carregarSessao(){
 }
 
 async function startSession(){
-  if(!LINK.ticket || !LINK.api){ addMsg('sys','Abra esta página pelo botão “Entrevistar por voz” do HUB.','err'); return; }
+  if(!LINK.ticket || !LINK.api){ addMsg('sys','Abra esta página pelo botão “Entrevista por voz” do Estúdio, no Hub.','err'); return; }
   if(!navigator.mediaDevices?.getUserMedia){ addMsg('sys','Este navegador/contexto não libera o microfone. Use HTTPS.',''); return; }
 
   setState('connecting'); setCaption('Estabelecendo conexão segura…', true); $('start').disabled = true;
   try{
     const sessao = await carregarSessao();
-    if(sessao.encerrada && !sessao.resultado) throw new Error('Esta entrevista já foi encerrada no HUB.');
+    if(sessao.encerrada) throw new Error(sessao.resultado ? 'Os documentos desta entrevista já foram gerados.' : 'Esta entrevista já foi encerrada no Hub.');
     await startAudio();
     const url = WS_BASE+'BidiGenerateContentConstrained?access_token='+encodeURIComponent(await getToken());
     ws = new WebSocket(url);
@@ -916,20 +1156,23 @@ $('start').onclick = startSession;
 $('end').onclick = onEnd;
 $('mic').onclick = () => { muted = !muted; syncMic(); };
 $('modelTag').textContent = 'ESTÚDIO DE PROCESSOS';
-// abre a entrevista na tela assim que a página carrega (antes de conectar a voz)
-if(LINK.ticket && LINK.api){
-  carregarSessao().then(c => {
-    if(c.encerrada && !c.resultado){
-      portaAviso('Esta entrevista já foi encerrada', 'Volte ao Hub e abra uma nova entrevista no Estúdio.', false);
-      return;
+// ao carregar: volta direto para a entrevista desta aba ou mostra a escolha
+if(!LINK.api){
+  portaAviso('Página sem configuração', 'Falta o endereço do servidor (API_URL) nesta página. Fale com a equipe de processos.', true);
+} else if(LINK.ticket){
+  let escolher = false;
+  try{ escolher = sessionStorage.getItem('estudio_escolher') === '1'; sessionStorage.removeItem('estudio_escolher'); }catch(_){}
+  backend({ action:'contexto' }).then(j => {
+    if(!j.ok) throw new Error(j.error || 'Não foi possível abrir.');
+    if(j.result.sessaoAtual && !escolher){
+      return carregarSessao().then(c => { setCaption('Conectando à sala…', true); preencherPorta(c); });
     }
-    setCaption('Conectando à sala…', true);
-    preencherPorta(c);
+    return abrirEscolha(j.result);
   }).catch(e => {
-    portaAviso('Não foi possível abrir a sala', (e && e.message || String(e)) + ' Volte ao Hub e clique em “Entrevistar por voz” de novo.', false);
+    portaAviso('Não foi possível abrir a sala', (e && e.message) || String(e), false);
   });
 } else {
-  portaAviso('Sala fechada', 'Para entrevistar, abra esta página pelo botão “Entrevistar por voz” do Estúdio no Hub. Se quiser só conhecer a interface, veja a demonstração.', true);
+  portaAviso('Sala fechada', 'Para entrevistar, abra esta página pelo botão “Entrevista por voz” do Estúdio, no Hub. Se quiser só conhecer a interface, veja a demonstração.', true);
 }
 window.addEventListener('beforeunload', ()=>{ try{ ws && ws.close(); }catch(_){} });
 </script>
