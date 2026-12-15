@@ -1047,13 +1047,14 @@ async function onMessage(ev){
     return;
   }
   if(m.toolCall){ handleTools(m.toolCall.functionCalls||[]); return; }
-  if(m.toolCallCancellation){ return; }
+  if(m.toolCallCancellation){ cancelarChamadas(m.toolCallCancellation.ids); return; }
 
   const sc = m.serverContent; if(!sc) return;
 
   if(sc.interrupted){ stopPlayback(); curAI = null; turnDone = true; if(live) setState(muted?'muted':'listening'); }
 
   if(sc.inputTranscription?.text){
+    ultimaVozUsuario = Date.now();
     if(!curUser){ curUser = addMsg('user',''); }
     appendTo(curUser, sc.inputTranscription.text);
     setCaption(curUser.textContent.trim(), false);
@@ -1077,22 +1078,108 @@ async function onMessage(ev){
   if(sc.turnComplete){ turnDone = true; gotAudioThisTurn = false; curAI = null; curUser = null; }
 }
 
-async function handleTools(calls){
+/* ---------- chamadas de ferramenta ----------
+   Uma por vez, em ordem. Se o entrevistado acrescentar algo enquanto o Hub ainda processa, a resposta
+   antiga não é falada: o acréscimo vai ao Hub numa nova chamada e a Gemini lê só a fala final. */
+const TOOLQ = { busy:false, fila:[], canceladas:new Set(), entregues:new Map(), devidas:[], pendente:null, timer:0 };
+let ultimaVozUsuario = 0;                    // instante da última transcrição do entrevistado
+const ESPERA_SILENCIO = 1000;                // só entrega a resposta depois de ~1 s sem o entrevistado falar
+const ESPERA_MAX = 4000;                     // ...esperando no máximo isto
+const ESPERA_ORFA = 7000;                    // chamada cancelada e nenhuma nova: lê a fala guardada
+const NOTA_ACRESCIMO = '[Acréscimo à resposta anterior; ele ainda não ouviu a sua última fala] ';
+const NEUTRA = { substituida:true, instrucao:'Esta chamada foi substituída por outra. Não leia nada por ela.' };
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+
+function handleTools(calls){
+  clearTimeout(TOOLQ.timer);                 // chegou chamada nova: a fala guardada já não é necessária
   setState('thinking');
-  const responses = [];
-  for(const c of calls){
-    const label = c.name === 'responder' ? '⟳ enviando a resposta ao HUB…' : `⟳ ${c.name}…`;
-    const el = addMsg('sys', label, '');
-    let out; try{ out = await callTool(c.name, c.args||{}); }catch(e){ out = { error: String(e.message||e) }; }
-    el.textContent = (out.error ? '✕ ' : '✓ ') + c.name + (out.error ? ' · '+out.error : ' · concluído');
-    el.parentElement.classList.add(out.error?'err':'ok');
-    responses.push({ id:c.id, name:c.name, response: out.error ? { error: out.error } : { result: paraGemini(out.result) } });
+  (calls || []).forEach(c => TOOLQ.fila.push(c));
+  processarFila();
+}
+
+/** A Gemini cancelou chamadas porque o entrevistado voltou a falar. */
+function cancelarChamadas(ids){
+  (ids || []).forEach(id => {
+    if(TOOLQ.entregues.has(id)) TOOLQ.pendente = TOOLQ.entregues.get(id);   // já enviada: provavelmente não foi ouvida
+    else TOOLQ.canceladas.add(id);
+  });
+}
+
+function resetarFerramentas(){
+  clearTimeout(TOOLQ.timer);
+  TOOLQ.fila.length = 0; TOOLQ.canceladas.clear(); TOOLQ.entregues.clear(); TOOLQ.devidas = []; TOOLQ.pendente = null;
+}
+
+async function aguardarSilencio(){
+  const ini = Date.now();
+  while(Date.now() - ultimaVozUsuario < ESPERA_SILENCIO && Date.now() - ini < ESPERA_MAX) await dormir(150);
+}
+
+function agendarOrfa(){
+  clearTimeout(TOOLQ.timer);
+  TOOLQ.timer = setTimeout(function checar(){
+    if(!TOOLQ.pendente) return;
+    if(Date.now() - ultimaVozUsuario < 2000){ TOOLQ.timer = setTimeout(checar, 1000); return; }   // ainda falando
+    const r = TOOLQ.pendente; TOOLQ.pendente = null;
+    if(r && ws && ws.readyState === 1 && !TOOLQ.busy && !TOOLQ.fila.length) sayText(paraGemini(r).fala);
+  }, ESPERA_ORFA);
+}
+
+async function processarFila(){
+  if(TOOLQ.busy) return;
+  TOOLQ.busy = true;
+  try{
+    while(TOOLQ.fila.length && ws){
+      const lote = [];
+      if(TOOLQ.fila[0].name === 'responder'){   // "responder" que já esperam na fila são partes da mesma resposta
+        while(TOOLQ.fila.length && TOOLQ.fila[0].name === 'responder') lote.push(TOOLQ.fila.shift());
+      } else lote.push(TOOLQ.fila.shift());
+      await executarLote(lote);
+    }
+  } finally { TOOLQ.busy = false; }
+}
+
+async function executarLote(lote){
+  const ult = lote[lote.length - 1];
+  const resp = ult.name === 'responder';
+  let args = ult.args || {};
+  if(resp){
+    let texto = lote.map(c => String((c.args || {}).texto || '').trim()).filter(Boolean).join(' ');
+    if(TOOLQ.pendente && texto) texto = NOTA_ACRESCIMO + texto;
+    args = { ...args, texto };
   }
-  if(ws && ws.readyState===1) ws.send(JSON.stringify({ toolResponse:{ functionResponses: responses } }));
+  const el = addMsg('sys', resp ? '⟳ enviando a resposta ao HUB…' : `⟳ ${ult.name}…`, '');
+  let out; try{ out = await callTool(ult.name, args); }catch(e){ out = { error: String(e.message||e) }; }
+  if(resp && !out.error) await aguardarSilencio();          // dá tempo de o entrevistado acrescentar algo
+
+  const substituida = resp && TOOLQ.fila.some(c => c.name === 'responder');   // chegou outra resposta durante o processamento
+  const cancelada = TOOLQ.canceladas.has(ult.id);
+  const falar = out.error ? !cancelada : (!substituida && !cancelada);
+  el.textContent = (out.error ? '✕ ' : falar ? '✓ ' : '↻ ') + ult.name +
+    (out.error ? ' · ' + out.error : falar ? ' · concluído' : ' · refeito com o que você acrescentou');
+  el.parentElement.classList.add(out.error ? 'err' : 'ok');
+
+  const vivos = lote.filter(c => !TOOLQ.canceladas.has(c.id));   // chamadas canceladas pela Gemini não recebem resposta
+  lote.forEach(c => TOOLQ.canceladas.delete(c.id));
+  if(falar){
+    const resps = TOOLQ.devidas.splice(0);
+    const real = out.error ? { error: out.error } : { result: paraGemini(out.result) };
+    vivos.forEach(c => resps.push({ id:c.id, name:c.name, response: c === ult ? real : { result: NEUTRA } }));
+    TOOLQ.pendente = null; clearTimeout(TOOLQ.timer);
+    if(!out.error){
+      TOOLQ.entregues.set(ult.id, out.result);
+      if(TOOLQ.entregues.size > 6) TOOLQ.entregues.delete(TOOLQ.entregues.keys().next().value);
+    }
+    if(resps.length && ws && ws.readyState === 1) ws.send(JSON.stringify({ toolResponse:{ functionResponses: resps } }));
+  } else {
+    vivos.forEach(c => TOOLQ.devidas.push({ id:c.id, name:c.name, response:{ result: NEUTRA } }));
+    if(!out.error) TOOLQ.pendente = out.result;               // não foi falada: a próxima chamada avisa o Hub
+    if(cancelada && !substituida) agendarOrfa();
+  }
 }
 
 function endSession(silent){
-  ready = false; live = false;
+  ready = false; live = false; resetarFerramentas();
   try{ ws && ws.readyState<2 && ws.close(1000,'fim'); }catch(_){} ws = null;
   stopAudio(); stopClock(); stopPlayback();
   setLive(false); $('start').disabled = false; muted = false; syncMic();
